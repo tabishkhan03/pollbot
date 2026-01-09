@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# WhatsApp Session Data (Keep this private!)
+# This folder contains your login tokens. Committing this would let anyone log into your WhatsApp.
+sessions/
+.wwebjs_cache/
+
+# Logs
+*.log
+
+# System Configuration (Keep this private!)
+config.js
+com.whatsapp.pollbot.plist
+
+# Mac specific files
+.DS_Store
