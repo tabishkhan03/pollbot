@@ -70,6 +70,10 @@ crontab -e
 - **`config.template.js`**: Safe to share or check into GitHub.
 
 ## 🛠️ Troubleshooting
+- **Reset Authentication:** If you want to log in with a different account or start fresh, run:
+  ```bash
+  rm -rf sessions/ .wwebjs_cache/
+  ```
 - **Browser Lock Error:** The script automatically clears old browser locks (`SingletonLock`) on startup.
 - **Group Not Found:** Ensure the group name in `config.js` matches WhatsApp **exactly** (case-sensitive, check for emojis/spaces).
 - **Sleep Issues:** Check the "Battery & Lid Warning" in the full walkthrough for why your Mac might skip a run while unplugged.

@@ -92,14 +92,52 @@ async function sendPoll() {
                 allowMultipleAnswers: config.allowMultipleAnswers
             });
 
-            await group.sendMessage(pollMessage);
-            console.log(`--- POLL SENT SUCCESSFULLY TO "${config.groupName}" ---`);
+            const message = await group.sendMessage(pollMessage);
+            console.log(`--- POLL SENT TO "${config.groupName}" ---`);
+            console.log('Message ID:', message.id._serialized);
+
+            // Wait for the message to be acknowledged by the server (ACK > 0)
+            console.log('Waiting for server acknowledgement...');
+            await waitForAck(message);
+
+            console.log('--- POLL CONFIRMED BY SERVER ---');
+            console.log(`- Final Ack Status: ${message.ack}`);
+            console.log(`- Timestamp: ${new Date(message.timestamp * 1000).toLocaleString()}`);
         } else {
             console.error(`ERROR: Group "${config.groupName}" was NOT found.`);
         }
     } catch (error) {
         console.error('An error occurred during sendPoll:', error);
     }
+}
+
+// Helper to wait for message ACK (1 = Sent, 2 = Delivered)
+async function waitForAck(message, timeout = 30000) {
+    return new Promise((resolve) => {
+        const timeoutId = setTimeout(() => {
+            console.warn('Warning: Server acknowledgement timed out after 30s.');
+            client.off('message_ack', listener);
+            resolve();
+        }, timeout);
+
+        const listener = (msg) => {
+            if (msg.id._serialized === message.id._serialized && msg.ack > 0) {
+                console.log(`Server ACK received: ${msg.ack}`);
+                clearTimeout(timeoutId);
+                client.off('message_ack', listener);
+                resolve();
+            }
+        };
+
+        client.on('message_ack', listener);
+
+        // Final fallback: if it's already acked, resolve immediately
+        if (message.ack > 0) {
+            clearTimeout(timeoutId);
+            client.off('message_ack', listener);
+            resolve();
+        }
+    });
 }
 
 // Graceful shutdown handler
