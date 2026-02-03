@@ -81,19 +81,27 @@ client.on('auth_failure', (msg) => {
 
 // Function to find the group and send the poll
 async function sendPoll() {
-    console.log(`Searching for group: "${config.groupName}"...`);
+    console.log(`Searching for chat: "${config.groupName}"...`);
 
     try {
         const chats = await client.getChats();
-        const group = chats.find(chat => chat.isGroup && chat.name === config.groupName);
+        const targetChat = chats.find(
+            (chat) => (chat.isGroup || chat.isChannel) && chat.name === config.groupName
+        );
 
-        if (group) {
+        if (targetChat) {
+            if (targetChat.isChannel && targetChat.isReadOnly) {
+                console.error(`ERROR: Channel "${config.groupName}" is read-only for this account.`);
+                return;
+            }
+
             const pollMessage = new Poll(config.pollQuestion, config.pollOptions, {
                 allowMultipleAnswers: config.allowMultipleAnswers
             });
 
-            const message = await group.sendMessage(pollMessage);
-            console.log(`--- POLL SENT TO "${config.groupName}" ---`);
+            const message = await targetChat.sendMessage(pollMessage);
+            const chatLabel = targetChat.isChannel ? 'channel' : 'group';
+            console.log(`--- POLL SENT TO ${chatLabel.toUpperCase()} "${config.groupName}" ---`);
             console.log('Message ID:', message.id._serialized);
 
             // Wait for the message to be acknowledged by the server (ACK > 0)
@@ -104,7 +112,8 @@ async function sendPoll() {
             console.log(`- Final Ack Status: ${message.ack}`);
             console.log(`- Timestamp: ${new Date(message.timestamp * 1000).toLocaleString()}`);
         } else {
-            console.error(`ERROR: Group "${config.groupName}" was NOT found.`);
+            console.error(`ERROR: Chat "${config.groupName}" was NOT found.`);
+            console.error('Tip: Channels are not groups. Confirm the name matches exactly.');
         }
     } catch (error) {
         console.error('An error occurred during sendPoll:', error);

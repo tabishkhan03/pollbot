@@ -1,5 +1,5 @@
 module.exports = {
-    // Exact name of WhatsApp group as it appears in your chat list
+    // Exact name of WhatsApp group or channel as it appears in your chat list
     groupName: 'YOUR_GROUP_NAME_HERE',
 
     // The question for the poll
