@@ -1,6 +1,6 @@
 # WhatsApp Poll Automation Bot 🤖
 
-This is a Node.js bot that automates the creation and sending of native WhatsApp polls to a specific group. It is designed to run in "One-Shot" mode, making it perfect for system schedulers like `launchd` or `crontab`.
+This is a Node.js bot that automates the creation and sending of native WhatsApp polls to a specific group or channel. It is designed to run in "One-Shot" mode, making it perfect for system schedulers like `launchd` or `crontab`.
 
 ## 🚀 Getting Started
 
@@ -16,7 +16,7 @@ Copy the template file to create your local config:
 cp config.template.js config.js
 ```
 Open `config.js` and fill in:
-- `groupName`: The exact name of your WhatsApp group.
+- `groupName`: The exact name of your WhatsApp group or channel.
 - `pollQuestion`: The question you want to ask.
 - `pollOptions`: Up to 12 options for the poll.
 
@@ -75,7 +75,7 @@ crontab -e
   rm -rf sessions/ .wwebjs_cache/
   ```
 - **Browser Lock Error:** The script automatically clears old browser locks (`SingletonLock`) on startup.
-- **Group Not Found:** Ensure the group name in `config.js` matches WhatsApp **exactly** (case-sensitive, check for emojis/spaces).
+- **Chat Not Found:** Ensure the group/channel name in `config.js` matches WhatsApp **exactly** (case-sensitive, check for emojis/spaces).
 - **Sleep Issues:** Check the "Battery & Lid Warning" in the full walkthrough for why your Mac might skip a run while unplugged.
 
 ---
