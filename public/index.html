@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp Poll Bot</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --border: #e2e5ea; --text: #14171a;
+  --muted: #667085; --accent: #128c7e; --accent-text: #ffffff;
+  --ok: #0f8a4f; --warn: #b8860b; --err: #c0392b; --code: #f0f2f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171a; --panel: #1c2024; --border: #2c3238; --text: #e6e9ec;
+    --muted: #97a0ab; --accent: #25d366; --accent-text: #06231a;
+    --ok: #4ade80; --warn: #fbbf24; --err: #f87171; --code: #23282e;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+h1 { font-size: 20px; margin: 0; flex: 1; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+.card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px; margin-bottom: 16px;
+}
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+  border-radius: 999px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--border); background: var(--code);
+}
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.dot.ok { background: var(--ok); } .dot.warn { background: var(--warn); } .dot.err { background: var(--err); }
+button {
+  font: inherit; padding: 7px 13px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text);
+}
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600; }
+button.danger { color: var(--err); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+input, select, textarea {
+  font: inherit; width: 100%; padding: 8px 10px; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text);
+}
+label { display: block; font-size: 13px; font-weight: 600; margin: 0 0 4px; }
+.field { margin-bottom: 14px; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.row { display: flex; gap: 8px; align-items: center; }
+.row + .row { margin-top: 6px; }
+.spread { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.muted { color: var(--muted); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.poll { border: 1px solid var(--border); border-radius: 9px; padding: 13px; margin-bottom: 10px; }
+.poll.disabled { opacity: .55; }
+.tag { font-size: 11px; padding: 2px 7px; border-radius: 5px; background: var(--code); color: var(--muted); }
+.hidden { display: none !important; }
+.err-box { background: color-mix(in srgb, var(--err) 12%, transparent); border: 1px solid var(--err); color: var(--err); padding: 10px; border-radius: 7px; margin-bottom: 12px; font-size: 14px; }
+.qr { text-align: center; }
+.qr img { width: 260px; height: 260px; background: #fff; padding: 10px; border-radius: 10px; }
+.opt-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.opt-row button { padding: 6px 10px; }
+.seg { border-radius: 7px; padding: 6px 14px; }
+.seg.active { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600; }
+.daybtn {
+  min-width: 52px; padding: 8px 0; border-radius: 8px; font-size: 13px; font-weight: 600;
+}
+.daybtn.active { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+.dayrow { display: flex; gap: 6px; flex-wrap: wrap; }
+.timerow { display: flex; gap: 8px; align-items: center; }
+.timerow select { width: auto; min-width: 78px; font-size: 17px; text-align: center; padding: 9px 8px; }
+.timesep { font-size: 20px; font-weight: 600; color: var(--muted); }
+.summary {
+  margin-top: 10px; padding: 9px 12px; border-radius: 7px;
+  background: var(--code); font-size: 13px;
+}
+.chatlist { max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+.chatitem {
+  display: flex; align-items: center; gap: 9px; padding: 8px 11px;
+  border-bottom: 1px solid var(--border); cursor: pointer; font-weight: 400; margin: 0; font-size: 14px;
+}
+.chatitem:last-child { border-bottom: none; }
+.chatitem:hover { background: var(--code); }
+.chatitem input { width: auto; }
+.chatitem.off { opacity: .5; cursor: not-allowed; }
+.chatname { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--border); padding: 10px 16px; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); z-index: 50; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>WhatsApp Poll Bot</h1>
+    <span class="pill"><span class="dot" id="statusDot"></span><span id="statusText">connecting…</span></span>
+    <button id="refreshBtn">Refresh</button>
+    <button id="lockBtn" class="hidden">Lock</button>
+  </header>
+
+  <div id="authGate" class="card hidden">
+    <h2>Admin token required</h2>
+    <div id="authError" class="err-box hidden"></div>
+    <div class="field">
+      <label for="tokenInput">Token</label>
+      <input id="tokenInput" type="password" placeholder="value of ADMIN_TOKEN" autocomplete="off">
+      <div class="hint">Kept in memory for this visit only — never saved in the browser.</div>
+    </div>
+    <button class="primary" id="tokenSave">Unlock</button>
+  </div>
+
+  <div id="openWarning" class="err-box hidden">
+    <b>This dashboard is unprotected.</b> ADMIN_TOKEN is not set on the server, so
+    anyone who can reach this URL can send WhatsApp messages from your account.
+    Set it in <span class="mono">.env</span> before deploying.
+  </div>
+
+  <div id="main" class="hidden">
+
+    <!-- WhatsApp connection --------------------------------------------->
+    <div class="card">
+      <div class="spread">
+        <h2 style="margin:0">WhatsApp connection</h2>
+        <div class="row">
+          <button id="testAlertBtn">Test alert email</button>
+          <button id="restartBtn">Reconnect</button>
+          <button id="logoutBtn" class="danger">Log out</button>
+        </div>
+      </div>
+      <div id="waDetails" class="grid" style="margin-top:12px"></div>
+      <div id="qrPanel" class="qr hidden" style="margin-top:16px">
+        <p class="muted">Open WhatsApp → <b>Linked devices</b> → <b>Link a device</b>, then scan:</p>
+        <img id="qrImg" alt="WhatsApp QR code">
+        <p class="hint" id="qrTime"></p>
+      </div>
+    </div>
+
+    <!-- Polls ------------------------------------------------------------>
+    <div class="card">
+      <div class="spread">
+        <h2 style="margin:0">Polls</h2>
+        <button class="primary" id="newPollBtn">+ New poll</button>
+      </div>
+      <div id="pollList" style="margin-top:12px"></div>
+    </div>
+
+    <!-- Editor ----------------------------------------------------------->
+    <div class="card hidden" id="editorCard">
+      <h2 id="editorTitle">New poll</h2>
+      <div id="editorErrors" class="err-box hidden"></div>
+
+      <div class="field">
+        <label for="fId">Id</label>
+        <input id="fId" placeholder="weekly-plan">
+        <div class="hint">Letters, numbers, hyphens, underscores. Used in history.</div>
+      </div>
+
+      <div class="field">
+        <div class="spread" style="margin-bottom:6px">
+          <label style="margin:0">Send to</label>
+          <span class="hint" id="chatCount" style="margin:0"></span>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <input id="chatSearch" placeholder="Search groups and channels…">
+          <button type="button" id="chatClear">Clear</button>
+        </div>
+        <div class="chatlist" id="chatList"></div>
+        <div class="hint" id="chatHint">Tick every group or channel that should receive this poll.</div>
+      </div>
+
+      <div class="field">
+        <label for="fQuestion">Question / title</label>
+        <input id="fQuestion" placeholder="What is the plan this weekend?">
+      </div>
+
+      <div class="field">
+        <label>Options <span class="muted" id="optCount"></span></label>
+        <div id="optList"></div>
+        <button id="addOptBtn" type="button">+ Add option</button>
+        <div class="hint">Between 2 and 12. WhatsApp rejects duplicates.</div>
+      </div>
+
+      <div class="field">
+        <div class="spread" style="margin-bottom:10px">
+          <label style="margin:0">Schedule</label>
+          <div class="row">
+            <button type="button" class="seg active" id="modeSimple">Days &amp; time</button>
+            <button type="button" class="seg" id="modeCron">Cron</button>
+          </div>
+        </div>
+
+        <!-- Simple builder ------------------------------------------------->
+        <div id="simpleSchedule">
+          <div class="field">
+            <label>Repeat on</label>
+            <div class="dayrow" id="dayRow"></div>
+            <div class="row" style="margin-top:8px">
+              <button type="button" id="quickAll">Every day</button>
+              <button type="button" id="quickWeekdays">Weekdays</button>
+              <button type="button" id="quickWeekends">Weekends</button>
+              <button type="button" id="quickNone">Clear</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="fHour">Time</label>
+            <div class="timerow">
+              <select id="fHour" aria-label="Hour"></select>
+              <span class="timesep">:</span>
+              <select id="fMinute" aria-label="Minute"></select>
+              <select id="fAmPm" aria-label="AM or PM">
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </div>
+            <div class="hint">Times are in <span id="tzLabel" class="mono"></span></div>
+          </div>
+
+          <div class="summary" id="daySummary"></div>
+        </div>
+
+        <!-- Advanced cron -------------------------------------------------->
+        <div id="cronSchedule" class="hidden">
+          <input id="fSchedule" class="mono" placeholder="45 12 * * 5">
+          <div class="hint">minute hour day-of-month month day-of-week</div>
+          <div class="row" style="margin-top:8px">
+            <select id="fPreset">
+              <option value="">Preset…</option>
+              <option value="0 9 * * *">Every day, 09:00</option>
+              <option value="0 9 * * 1-5">Weekdays, 09:00</option>
+              <option value="45 12 * * 5">Fridays, 12:45</option>
+              <option value="30 18 * * 6,0">Weekends, 18:30</option>
+              <option value="0 10 1 * *">1st of month, 10:00</option>
+              <option value="0 10 1 1,4,7,10 *">Quarterly, 1st at 10:00</option>
+            </select>
+          </div>
+          <div class="hint">Use this for anything the day picker cannot express, such as monthly dates.</div>
+        </div>
+
+        <div class="hint" id="cronPreview" style="margin-top:10px"></div>
+        <div class="hint">Cron: <span class="mono" id="cronEcho">—</span></div>
+      </div>
+
+      <div class="row" style="margin-bottom:14px">
+        <input type="checkbox" id="fMulti" style="width:auto">
+        <label for="fMulti" style="margin:0">Allow multiple answers</label>
+      </div>
+      <div class="row" style="margin-bottom:16px">
+        <input type="checkbox" id="fEnabled" style="width:auto" checked>
+        <label for="fEnabled" style="margin:0">Enabled</label>
+      </div>
+
+      <div class="row">
+        <button class="primary" id="saveBtn">Save poll</button>
+        <button id="cancelBtn">Cancel</button>
+      </div>
+    </div>
+
+    <!-- History ---------------------------------------------------------->
+    <div class="card">
+      <h2>Send history</h2>
+      <div id="historyBox"><p class="muted">Loading…</p></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// The token lives in memory for this page load only - never localStorage or
+// sessionStorage - so every visit (and every refresh) has to enter it again.
+let token = '';
+let authRequired = true;
+let state = null;
+let chats = [];
+let editingId = null;   // null => creating
+
+const $ = (id) => document.getElementById(id);
+
+// ------------------------------------------------------------------ api
+async function api(path, options = {}) {
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+  if (token) headers.Authorization = 'Bearer ' + token;
+
+  const res = await fetch(path, Object.assign({}, options, { headers }));
+
+  if (res.status === 401) {
+    // Session is no longer valid (server restarted, token changed) - re-gate.
+    showAuthGate(token ? 'That token was rejected. Try again.' : null);
+    throw new Error('Unauthorized');
+  }
+  const text = await res.text();
+  const body = text ? JSON.parse(text) : {};
+  if (!res.ok) {
+    const message = body.errors ? body.errors.join('\n') : (body.error || ('HTTP ' + res.status));
+    const err = new Error(message);
+    err.body = body;
+    throw err;
+  }
+  return body;
+}
+
+function showAuthGate(message) {
+  token = '';
+  state = null;
+  chats = [];
+  $('authGate').classList.remove('hidden');
+  $('main').classList.add('hidden');
+  $('lockBtn').classList.add('hidden');
+  $('statusDot').className = 'dot';
+  $('statusText').textContent = 'locked';
+
+  const err = $('authError');
+  if (message) { err.textContent = message; err.classList.remove('hidden'); }
+  else err.classList.add('hidden');
+
+  $('tokenInput').value = '';
+  $('tokenInput').focus();
+}
+
+function hideAuthGate() {
+  $('authGate').classList.add('hidden');
+  $('main').classList.remove('hidden');
+  $('lockBtn').classList.toggle('hidden', !authRequired);
+  $('openWarning').classList.toggle('hidden', authRequired);
+}
+
+function toast(message) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = message;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+const escapeHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function fmt(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return '—';
+  return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function duration(seconds) {
+  if (seconds < 60) return seconds + 's';
+  const m = Math.floor(seconds / 60);
+  if (m < 60) return m + 'm';
+  const h = Math.floor(m / 60);
+  return h < 24 ? h + 'h ' + (m % 60) + 'm' : Math.floor(h / 24) + 'd ' + (h % 24) + 'h';
+}
+
+// --------------------------------------------------------------- status
+async function loadStatus() {
+  state = await api('/api/status');
+
+  const wa = state.whatsapp;
+  const dot = $('statusDot');
+  dot.className = 'dot ' + (wa.ready ? 'ok' : (wa.needsQr ? 'warn' : 'err'));
+  $('statusText').textContent = wa.ready ? 'connected' : (wa.needsQr ? 'scan QR' : wa.state);
+
+  $('tzLabel').textContent = state.timezone;
+
+  $('waDetails').innerHTML = [
+    ['State', wa.state],
+    ['Session storage', wa.authMode === 'remote' ? 'MongoDB (RemoteAuth)' : 'local disk'],
+    ['Connected at', fmt(wa.connectedAt)],
+    ['Uptime', duration(state.uptimeSeconds)],
+    ['Timezone', state.timezone],
+    ['Last session backup', wa.authMode === 'remote' ? fmt(wa.lastSessionBackupAt) : 'n/a'],
+    ['Catch-up', state.catchUp.enabled ? ('on, ' + state.catchUp.graceHours + 'h grace') : 'off'],
+    ['Failure alerts', alertSummary(state.alerts)],
+    ['Last error', wa.lastError || '—']
+  ].map(([k, v]) => '<div><div class="hint" style="margin:0">' + escapeHtml(k) +
+      '</div><div>' + escapeHtml(v) + '</div></div>').join('');
+
+  renderPolls(state.polls);
+  await loadQr(wa);
+}
+
+function alertSummary(alerts) {
+  if (!alerts || !alerts.enabled) return 'off';
+  let text = 'on → ' + alerts.to.join(', ');
+  if (alerts.lastError) text += '  (last send failed: ' + alerts.lastError + ')';
+  else if (alerts.lastAlertAt) text += '  (last sent ' + fmt(alerts.lastAlertAt) + ')';
+  return text;
+}
+
+async function loadQr(wa) {
+  const panel = $('qrPanel');
+  if (wa.ready) { panel.classList.add('hidden'); return; }
+
+  try {
+    const qr = await api('/api/qr');
+    if (qr.needsQr && qr.dataUrl) {
+      $('qrImg').src = qr.dataUrl;
+      $('qrTime').textContent = 'Generated ' + fmt(qr.generatedAt) + ' — refreshes automatically.';
+      panel.classList.remove('hidden');
+    } else {
+      panel.classList.add('hidden');
+    }
+  } catch (e) { /* transient */ }
+}
+
+// ---------------------------------------------------------------- polls
+function renderPolls(polls) {
+  const box = $('pollList');
+  if (!polls.length) {
+    box.innerHTML = '<p class="muted">No polls yet. Create one to get started.</p>';
+    return;
+  }
+
+  box.innerHTML = polls.map((p) => `
+    <div class="poll ${p.enabled ? '' : 'disabled'}">
+      <div class="spread">
+        <div>
+          <b>${escapeHtml(p.question)}</b>
+          <span class="tag">${escapeHtml(p.id)}</span>
+          ${p.enabled ? '' : '<span class="tag">disabled</span>'}
+          ${p.allowMultipleAnswers ? '<span class="tag">multi-select</span>' : ''}
+        </div>
+        <div class="row">
+          <button data-act="send" data-id="${escapeHtml(p.id)}">Send now</button>
+          <button data-act="edit" data-id="${escapeHtml(p.id)}">Edit</button>
+          <button data-act="toggle" data-id="${escapeHtml(p.id)}">${p.enabled ? 'Disable' : 'Enable'}</button>
+          <button data-act="delete" data-id="${escapeHtml(p.id)}" class="danger">Delete</button>
+        </div>
+      </div>
+      <div class="hint" style="margin-top:8px">
+        → ${(p.chats || []).map((c) => '<b>' + escapeHtml(c) + '</b>').join(', ') || '<i>no chats</i>'}
+        ${(p.chats || []).length > 1 ? '<span class="tag">' + p.chats.length + ' chats</span>' : ''}
+      </div>
+      <div class="hint">
+        <span class="mono">${escapeHtml(p.schedule)}</span> (${escapeHtml(p.timezone)}) &nbsp;·&nbsp;
+        next: <b>${fmt(p.nextRun)}</b>
+        ${p.lastRun ? ' &nbsp;·&nbsp; last: ' + escapeHtml(p.lastRun.status) + ' ' + fmt(p.lastRun.at) : ''}
+      </div>
+      <div class="hint">${p.options.map((o) => escapeHtml(o)).join(' &nbsp;|&nbsp; ')}</div>
+    </div>`).join('');
+
+  box.querySelectorAll('button[data-act]').forEach((btn) => {
+    btn.addEventListener('click', () => onPollAction(btn.dataset.act, btn.dataset.id, btn));
+  });
+}
+
+async function onPollAction(act, id, btn) {
+  const poll = state.polls.find((p) => p.id === id);
+  if (!poll) return;
+
+  try {
+    if (act === 'edit') { openEditor(poll); return; }
+
+    if (act === 'toggle') {
+      await api('/api/polls/' + encodeURIComponent(id), {
+        method: 'PUT', body: JSON.stringify({ enabled: !poll.enabled })
+      });
+      toast(poll.enabled ? 'Poll disabled' : 'Poll enabled');
+    }
+
+    if (act === 'delete') {
+      if (!confirm('Delete poll "' + id + '"? This cannot be undone.')) return;
+      await api('/api/polls/' + encodeURIComponent(id), { method: 'DELETE' });
+      toast('Poll deleted');
+    }
+
+    if (act === 'send') {
+      const targets = (poll.chats || []).join('\n  · ');
+      if (!confirm('Send "' + poll.question + '" right now to:\n  · ' + targets)) return;
+      btn.disabled = true; btn.textContent = 'Sending…';
+      const res = await api('/api/polls/' + encodeURIComponent(id) + '/send', { method: 'POST' });
+      const r = res.result || {};
+      toast('Sent to ' + (r.sent || 0) + ' chat(s)' + (r.failed ? ', ' + r.failed + ' failed' : ''));
+    }
+
+    await loadStatus();
+    await loadHistory();
+  } catch (e) {
+    alert(e.message);
+  } finally {
+    if (btn) { btn.disabled = false; }
+  }
+}
+
+// --------------------------------------------------------------- editor
+function optionRow(value) {
+  const row = document.createElement('div');
+  row.className = 'opt-row';
+  const input = document.createElement('input');
+  input.value = value || '';
+  input.placeholder = 'Option text';
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '✕';
+  remove.addEventListener('click', () => { row.remove(); updateOptCount(); });
+  row.append(input, remove);
+  return row;
+}
+
+function updateOptCount() {
+  const n = $('optList').querySelectorAll('input').length;
+  $('optCount').textContent = '(' + n + '/12)';
+  $('addOptBtn').disabled = n >= 12;
+}
+
+function setOptions(values) {
+  const list = $('optList');
+  list.innerHTML = '';
+  (values && values.length ? values : ['', '']).forEach((v) => list.appendChild(optionRow(v)));
+  updateOptCount();
+}
+
+// ---------------------------------------------------------- chat picker
+let selectedChats = [];
+
+async function populateChats(selected) {
+  // A new poll starts with nothing selected. There is no default chat, so an
+  // empty selection is rejected on save rather than silently substituted.
+  selectedChats = Array.isArray(selected) ? selected.slice() : (selected ? [selected] : []);
+
+  $('chatSearch').value = '';
+
+  if (!chats.length) {
+    try {
+      const res = await api('/api/chats');
+      chats = res.chats;
+      $('chatHint').textContent = 'Tick every group or channel that should receive this poll.';
+    } catch (e) {
+      $('chatHint').textContent =
+        'Could not load chats (' + e.message + '). Existing selections are kept.';
+    }
+  }
+
+  renderChatList();
+}
+
+function renderChatList() {
+  const filter = $('chatSearch').value.trim().toLowerCase();
+  const list = $('chatList');
+
+  // Anything already selected but absent from the scan - seeded from config,
+  // or a chat WhatsApp did not return - still needs to be visible and keepable.
+  const known = chats.map((c) => c.name);
+  const extras = selectedChats
+    .filter((name) => !known.includes(name))
+    .map((name) => ({ name: name, kind: 'from config', postable: true, unknown: true }));
+
+  const visible = extras.concat(chats)
+    .filter((c) => !filter || c.name.toLowerCase().includes(filter));
+
+  if (!visible.length) {
+    list.innerHTML = '<div class="hint" style="padding:12px">No matches.</div>';
+    updateChatCount();
+    return;
+  }
+
+  list.innerHTML = visible.map((c) => {
+    const checked = selectedChats.includes(c.name) ? ' checked' : '';
+    const disabled = c.postable ? '' : ' disabled';
+    const label = c.unknown ? 'from config' : c.kind + (c.postable ? '' : ' · read-only');
+    return '<label class="chatitem' + (c.postable ? '' : ' off') + '">' +
+      '<input type="checkbox"' + checked + disabled + ' data-name="' + escapeHtml(c.name) + '">' +
+      '<span class="chatname">' + escapeHtml(c.name) + '</span>' +
+      '<span class="tag">' + escapeHtml(label) + '</span>' +
+      '</label>';
+  }).join('');
+
+  list.querySelectorAll('input[type=checkbox]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const name = cb.dataset.name;
+      if (cb.checked) {
+        if (!selectedChats.includes(name)) selectedChats.push(name);
+      } else {
+        selectedChats = selectedChats.filter((n) => n !== name);
+      }
+      updateChatCount();
+    });
+  });
+
+  updateChatCount();
+}
+
+function updateChatCount() {
+  const n = selectedChats.length;
+  $('chatCount').textContent = n === 0
+    ? 'none selected'
+    : n + (n === 1 ? ' chat selected' : ' chats selected');
+}
+
+function openEditor(poll) {
+  editingId = poll ? poll.id : null;
+  $('editorTitle').textContent = poll ? 'Edit poll' : 'New poll';
+  $('editorErrors').classList.add('hidden');
+
+  $('fId').value = poll ? poll.id : '';
+  $('fId').disabled = false;
+  $('fQuestion').value = poll ? poll.question : '';
+  $('fMulti').checked = poll ? poll.allowMultipleAnswers : false;
+  $('fEnabled').checked = poll ? poll.enabled : true;
+  setOptions(poll ? poll.options : ['', '']);
+  populateChats(poll ? poll.chats : null);
+  setSchedule(poll ? poll.schedule : '');
+
+  $('editorCard').classList.remove('hidden');
+  $('editorCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function closeEditor() {
+  $('editorCard').classList.add('hidden');
+  editingId = null;
+}
+
+// ------------------------------------------------------- schedule builder
+// Cron stays the single source of truth: the day/time controls write into
+// #fSchedule, and saving always reads that field. So a schedule built here and
+// one typed as cron are the same thing to the backend.
+
+const DAYS = [
+  { v: 0, short: 'Sun', long: 'Sunday' },
+  { v: 1, short: 'Mon', long: 'Monday' },
+  { v: 2, short: 'Tue', long: 'Tuesday' },
+  { v: 3, short: 'Wed', long: 'Wednesday' },
+  { v: 4, short: 'Thu', long: 'Thursday' },
+  { v: 5, short: 'Fri', long: 'Friday' },
+  { v: 6, short: 'Sat', long: 'Saturday' }
+];
+
+function buildScheduleControls() {
+  const row = $('dayRow');
+  row.innerHTML = '';
+  for (const day of DAYS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'daybtn';
+    btn.dataset.day = String(day.v);
+    btn.textContent = day.short;
+    btn.addEventListener('click', () => {
+      btn.classList.toggle('active');
+      syncFromSimple();
+    });
+    row.appendChild(btn);
+  }
+
+  const hour = $('fHour');
+  for (let h = 1; h <= 12; h += 1) {
+    hour.appendChild(new Option(String(h), String(h)));
+  }
+  const minute = $('fMinute');
+  for (let m = 0; m < 60; m += 1) {
+    minute.appendChild(new Option(String(m).padStart(2, '0'), String(m)));
+  }
+}
+
+const selectedDays = () =>
+  Array.from($('dayRow').querySelectorAll('.daybtn.active'))
+    .map((b) => Number(b.dataset.day))
+    .sort((a, b) => a - b);
+
+function setSelectedDays(days) {
+  $('dayRow').querySelectorAll('.daybtn').forEach((b) => {
+    b.classList.toggle('active', days.includes(Number(b.dataset.day)));
+  });
+}
+
+function setScheduleMode(mode) {
+  $('simpleSchedule').classList.toggle('hidden', mode !== 'simple');
+  $('cronSchedule').classList.toggle('hidden', mode !== 'cron');
+  $('modeSimple').classList.toggle('active', mode === 'simple');
+  $('modeCron').classList.toggle('active', mode === 'cron');
+}
+
+function buildCronFromSimple() {
+  const h12 = Number($('fHour').value || 9);
+  const minute = Number($('fMinute').value || 0);
+  let hour = h12 % 12;
+  if ($('fAmPm').value === 'PM') hour += 12;
+
+  const days = selectedDays();
+  // No selection means "no day filter", which cron writes as every day.
+  const dow = (days.length === 0 || days.length === 7) ? '*' : days.join(',');
+  return minute + ' ' + hour + ' * * ' + dow;
+}
+
+function syncFromSimple() {
+  $('fSchedule').value = buildCronFromSimple();
+  updateDaySummary();
+  previewCron();
+}
+
+/** Expand a day-of-week field into explicit day numbers, or null if too complex. */
+function expandDayField(field) {
+  if (field === '*' || field === '?') return [0, 1, 2, 3, 4, 5, 6];
+  const out = new Set();
+  for (const part of field.split(',')) {
+    const range = part.match(/^([0-7])-([0-7])$/);
+    if (range) {
+      const a = Number(range[1]) % 7;
+      const b = Number(range[2]) % 7;
+      if (a <= b) { for (let i = a; i <= b; i += 1) out.add(i); }
+      else {
+        for (let i = a; i <= 6; i += 1) out.add(i);
+        for (let i = 0; i <= b; i += 1) out.add(i);
+      }
+    } else if (/^[0-7]$/.test(part)) {
+      out.add(Number(part) % 7);      // cron accepts 7 for Sunday
+    } else {
+      return null;                     // steps, names, anything exotic
+    }
+  }
+  return Array.from(out).sort((a, b) => a - b);
+}
+
+/** Parse a cron string back into day/time values, or null if not expressible. */
+function cronToSimple(expr) {
+  const parts = String(expr || '').trim().split(/\s+/);
+  if (parts.length !== 5) return null;
+
+  const [m, h, dom, mon, dow] = parts;
+  if (dom !== '*' || mon !== '*') return null;
+  if (!/^\d{1,2}$/.test(m) || !/^\d{1,2}$/.test(h)) return null;
+
+  const minute = Number(m);
+  const hour = Number(h);
+  if (minute > 59 || hour > 23) return null;
+
+  const days = expandDayField(dow);
+  if (!days) return null;
+
+  return { minute, hour, days };
+}
+
+function setSchedule(expr) {
+  const simple = cronToSimple(expr) || (expr ? null : { minute: 0, hour: 9, days: [0, 1, 2, 3, 4, 5, 6] });
+
+  if (simple) {
+    const ampm = simple.hour >= 12 ? 'PM' : 'AM';
+    const h12 = simple.hour % 12 === 0 ? 12 : simple.hour % 12;
+    $('fHour').value = String(h12);
+    $('fMinute').value = String(simple.minute);
+    $('fAmPm').value = ampm;
+    setSelectedDays(simple.days);
+    $('fSchedule').value = expr || buildCronFromSimple();
+    setScheduleMode('simple');
+  } else {
+    // Something the picker cannot represent (monthly dates, step values).
+    $('fSchedule').value = expr;
+    setSelectedDays([]);
+    setScheduleMode('cron');
+  }
+
+  $('fPreset').value = '';
+  updateDaySummary();
+  previewCron();
+}
+
+function updateDaySummary() {
+  const days = selectedDays();
+  const key = days.join(',');
+  let when;
+  if (days.length === 0 || days.length === 7) when = 'Every day';
+  else if (key === '1,2,3,4,5') when = 'Every weekday';
+  else if (key === '0,6') when = 'Every weekend';
+  else when = days.map((d) => DAYS[d].long).join(', ');
+
+  const time = $('fHour').value + ':' +
+    String($('fMinute').value).padStart(2, '0') + ' ' + $('fAmPm').value;
+
+  $('daySummary').textContent = when + ' at ' + time;
+  $('cronEcho').textContent = $('fSchedule').value || '—';
+}
+
+async function previewCron() {
+  $('cronEcho').textContent = $('fSchedule').value || '—';
+  const expr = $('fSchedule').value.trim();
+  const el = $('cronPreview');
+  if (!expr) { el.textContent = ''; return; }
+  try {
+    const res = await api('/api/cron/next?expr=' + encodeURIComponent(expr) +
+      '&tz=' + encodeURIComponent(state ? state.timezone : 'UTC'));
+    el.textContent = res.valid
+      ? 'Next: ' + res.runs.map(fmt).join('  ·  ')
+      : 'Invalid: ' + res.error;
+  } catch (e) { el.textContent = ''; }
+}
+
+async function savePoll() {
+  const payload = {
+    id: $('fId').value.trim(),
+    chats: selectedChats.slice(),
+    question: $('fQuestion').value.trim(),
+    schedule: $('fSchedule').value.trim(),
+    allowMultipleAnswers: $('fMulti').checked,
+    enabled: $('fEnabled').checked,
+    options: Array.from($('optList').querySelectorAll('input'))
+      .map((i) => i.value.trim()).filter(Boolean)
+  };
+
+  const errBox = $('editorErrors');
+  errBox.classList.add('hidden');
+
+  try {
+    if (editingId) {
+      await api('/api/polls/' + encodeURIComponent(editingId), {
+        method: 'PUT', body: JSON.stringify(payload)
+      });
+      toast('Poll updated');
+    } else {
+      await api('/api/polls', { method: 'POST', body: JSON.stringify(payload) });
+      toast('Poll created');
+    }
+    closeEditor();
+    await loadStatus();
+  } catch (e) {
+    errBox.textContent = e.message;
+    errBox.classList.remove('hidden');
+  }
+}
+
+// -------------------------------------------------------------- history
+async function loadHistory() {
+  try {
+    const res = await api('/api/history?limit=40');
+    const box = $('historyBox');
+    if (!res.entries.length) {
+      box.innerHTML = '<p class="muted">Nothing sent yet.</p>';
+      return;
+    }
+    box.innerHTML = '<table><thead><tr><th>Poll</th><th>Status</th><th>Chat</th>' +
+      '<th>Scheduled for</th><th>Recorded</th><th>Detail</th></tr></thead><tbody>' +
+      res.entries.map((e) => {
+        const colour = e.status === 'sent' ? 'ok' : (e.status === 'missed' ? 'warn' : 'err');
+        return '<tr><td class="mono">' + escapeHtml(e.pollId) + '</td>' +
+          '<td><span class="pill"><span class="dot ' + colour + '"></span>' + escapeHtml(e.status) + '</span></td>' +
+          '<td>' + escapeHtml(e.chat || '—') + '</td>' +
+          '<td>' + fmt(e.occurrence) + '</td>' +
+          '<td>' + fmt(e.sentAt) + '</td>' +
+          '<td class="muted">' + escapeHtml(e.error || e.lateBy || '') + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  } catch (e) { /* handled by status poll */ }
+}
+
+// --------------------------------------------------------------- wiring
+async function submitToken() {
+  const candidate = $('tokenInput').value.trim();
+  if (!candidate) {
+    $('authError').textContent = 'Enter the token.';
+    $('authError').classList.remove('hidden');
+    return;
+  }
+
+  const btn = $('tokenSave');
+  btn.disabled = true;
+  btn.textContent = 'Checking…';
+  try {
+    // Verify before unlocking, so a wrong token fails here rather than
+    // half-loading the dashboard.
+    const res = await fetch('/api/status', { headers: { Authorization: 'Bearer ' + candidate } });
+    if (res.status === 401) {
+      showAuthGate('That token was rejected. Try again.');
+      return;
+    }
+    if (!res.ok) {
+      $('authError').textContent = 'Server error (HTTP ' + res.status + ').';
+      $('authError').classList.remove('hidden');
+      return;
+    }
+    token = candidate;
+    hideAuthGate();
+    await refreshAll();
+  } catch (e) {
+    $('authError').textContent = 'Could not reach the server.';
+    $('authError').classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Unlock';
+  }
+}
+
+$('tokenSave').addEventListener('click', submitToken);
+$('tokenInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitToken(); });
+$('lockBtn').addEventListener('click', () => showAuthGate());
+$('refreshBtn').addEventListener('click', refreshAll);
+$('newPollBtn').addEventListener('click', () => openEditor(null));
+$('cancelBtn').addEventListener('click', closeEditor);
+$('saveBtn').addEventListener('click', savePoll);
+$('addOptBtn').addEventListener('click', () => { $('optList').appendChild(optionRow('')); updateOptCount(); });
+$('chatSearch').addEventListener('input', renderChatList);
+$('chatClear').addEventListener('click', () => { selectedChats = []; renderChatList(); });
+$('fSchedule').addEventListener('input', debounce(() => {
+  updateDaySummary();
+  previewCron();
+}, 350));
+
+$('fPreset').addEventListener('change', (e) => {
+  if (!e.target.value) return;
+  $('fSchedule').value = e.target.value;
+  updateDaySummary();
+  previewCron();
+});
+
+['fHour', 'fMinute', 'fAmPm'].forEach((id) => {
+  $(id).addEventListener('change', syncFromSimple);
+});
+
+$('modeSimple').addEventListener('click', () => {
+  // Carry the cron expression back into the picker when it can represent it.
+  const simple = cronToSimple($('fSchedule').value);
+  if (simple) {
+    setSchedule($('fSchedule').value);
+  } else {
+    setScheduleMode('simple');
+    syncFromSimple();
+  }
+});
+
+$('modeCron').addEventListener('click', () => setScheduleMode('cron'));
+
+$('quickAll').addEventListener('click', () => { setSelectedDays([0, 1, 2, 3, 4, 5, 6]); syncFromSimple(); });
+$('quickWeekdays').addEventListener('click', () => { setSelectedDays([1, 2, 3, 4, 5]); syncFromSimple(); });
+$('quickWeekends').addEventListener('click', () => { setSelectedDays([0, 6]); syncFromSimple(); });
+$('quickNone').addEventListener('click', () => { setSelectedDays([]); syncFromSimple(); });
+
+$('testAlertBtn').addEventListener('click', async (e) => {
+  const btn = e.target;
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  try {
+    const res = await api('/api/alerts/test', { method: 'POST' });
+    toast('Test email sent to ' + res.to.join(', '));
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Test alert email';
+    refreshAll();
+  }
+});
+
+$('restartBtn').addEventListener('click', async () => {
+  if (!confirm('Reconnect the WhatsApp client?')) return;
+  await api('/api/auth/restart', { method: 'POST' });
+  toast('Reconnecting…');
+});
+
+$('logoutBtn').addEventListener('click', async () => {
+  if (!confirm('Log out of WhatsApp? You will need to scan a new QR code.')) return;
+  await api('/api/auth/logout', { method: 'POST' });
+  toast('Logging out…');
+});
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+async function refreshAll() {
+  try {
+    await loadStatus();
+    await loadHistory();
+  } catch (e) {
+    if (e.message !== 'Unauthorized') console.error(e);
+  }
+}
+
+/**
+ * Ask the server whether a token is configured, without sending one.
+ * 401 means one is required, so we gate. 200 means the server is open, which
+ * is only acceptable locally - the UI says so loudly.
+ */
+async function boot() {
+  buildScheduleControls();
+  setSchedule('');
+
+  try {
+    const res = await fetch('/api/status');
+    if (res.status === 401) {
+      authRequired = true;
+      showAuthGate();
+      return;
+    }
+    authRequired = false;
+    hideAuthGate();
+    await refreshAll();
+  } catch (e) {
+    authRequired = true;
+    showAuthGate('Could not reach the server.');
+  }
+}
+
+boot();
+
+// Poll fast while unlinked so a scanned QR reflects almost immediately,
+// and back off once connected. Never poll while locked.
+let ticks = 0;
+setInterval(() => {
+  if (authRequired && !token) return;
+  ticks += 1;
+  const unlinked = !state || !state.whatsapp || !state.whatsapp.ready;
+  if (unlinked || ticks % 3 === 0) refreshAll();
+}, 5000);
+
+})();
+</script>
+</body>
+</html>

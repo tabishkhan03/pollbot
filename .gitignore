@@ -6,12 +6,19 @@ node_modules/
 sessions/
 .wwebjs_cache/
 
+# Send history (local runs)
+data/
+
 # Logs
 *.log
 
-# System Configuration (Keep this private!)
-config.js
+# Secrets (MongoDB URI, admin token) - never commit
+.env
+.env.local
 com.whatsapp.pollbot.plist
 
 # Mac specific files
 .DS_Store
+
+package-lock.json
+package.json

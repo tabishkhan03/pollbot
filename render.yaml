@@ -1,0 +1,71 @@
+# Render blueprint (native Node runtime).
+#
+# Before the first deploy, set the secrets marked sync:false in the dashboard:
+#   MONGODB_URI  - without it the session is lost on every restart
+#   ADMIN_TOKEN  - without it the web UI is public
+#
+# There is no config file to upload: polls are created in the web UI.
+services:
+  - type: web
+    name: whatsapp-poll-bot
+    runtime: node
+
+    # Chromium needs roughly 1GB. The 512MB free and starter instances
+    # OOM-kill the browser partway through login. To try free anyway, change
+    # this to `free` - no other line needs to change, since the session lives
+    # in MongoDB rather than on a disk.
+    plan: standard
+
+    region: singapore
+    buildCommand: ./render-build.sh
+    startCommand: node index.js
+    healthCheckPath: /health
+
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+
+      - key: TIMEZONE
+        value: Asia/Kolkata
+
+      # Must live inside the project directory - Render does not deploy
+      # $HOME/.cache, where Puppeteer would otherwise put Chromium.
+      - key: PUPPETEER_CACHE_DIR
+        value: /opt/render/project/src/.cache/puppeteer
+
+      # Set these in the dashboard. Never commit secrets.
+      - key: MONGODB_URI
+        sync: false
+
+      # Without this the web UI is public and anyone with the URL can send
+      # WhatsApp messages from your account.
+      - key: ADMIN_TOKEN
+        sync: false
+
+      - key: WA_CLIENT_ID
+        value: poll-bot
+
+      - key: SESSION_BACKUP_INTERVAL_MS
+        value: "300000"
+
+      - key: CATCHUP_ENABLED
+        value: "true"
+
+      - key: CATCHUP_GRACE_HOURS
+        value: "12"
+
+      # Email alerts when a poll fails after all retries. Both are required
+      # or alerts stay off.
+      - key: RESEND_API_KEY
+        sync: false
+
+      - key: ALERT_EMAIL_TO
+        sync: false
+
+      - key: ALERT_THROTTLE_MINUTES
+        value: "15"
+
+      # PUBLIC_URL is intentionally absent: Render sets RENDER_EXTERNAL_URL
+      # automatically and the app falls back to it, so there is no need to
+      # deploy, copy the URL, and redeploy. Set PUBLIC_URL only to override
+      # it with a custom domain.
