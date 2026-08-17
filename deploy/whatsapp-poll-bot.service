@@ -1,0 +1,36 @@
+[Unit]
+Description=WhatsApp Poll Bot
+# WhatsApp Web and MongoDB both need working DNS and routing at start,
+# not just a configured NIC.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__APP_USER__
+WorkingDirectory=__APP_DIR__
+
+Environment=NODE_ENV=production
+# Use the distro Chromium installed by setup-vm.sh instead of a Puppeteer download.
+Environment=PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
+# Everything else (MONGODB_URI, ADMIN_TOKEN, TIMEZONE, alert settings) is read
+# from .env in WorkingDirectory by dotenv.
+ExecStart=/usr/bin/node index.js
+
+# Chromium can still be OOM-killed on a 1GB instance. Always come back, but
+# wait long enough that a crash loop does not thrash the disk.
+Restart=always
+RestartSec=30
+
+# Give the client time to close the browser, flush history and release the
+# single-instance lock before it is killed.
+KillSignal=SIGTERM
+TimeoutStopSec=45
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=pollbot
+
+[Install]
+WantedBy=multi-user.target

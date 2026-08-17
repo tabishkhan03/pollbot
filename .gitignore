@@ -20,5 +20,5 @@ com.whatsapp.pollbot.plist
 # Mac specific files
 .DS_Store
 
-package-lock.json
-package.json
+# NOTE: package.json and package-lock.json must stay tracked - `npm ci` on the
+# server needs both, and they contain no secrets.
