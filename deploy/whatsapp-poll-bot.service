@@ -13,6 +13,9 @@ WorkingDirectory=__APP_DIR__
 Environment=NODE_ENV=production
 # Use the distro Chromium installed by setup-vm.sh instead of a Puppeteer download.
 Environment=PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+# Behind nginx: listen on loopback only, so port 3000 is unreachable from the
+# internet regardless of firewall rules. Remove this if you are not proxying.
+Environment=HOST=127.0.0.1
 
 # Everything else (MONGODB_URI, ADMIN_TOKEN, TIMEZONE, alert settings) is read
 # from .env in WorkingDirectory by dotenv.

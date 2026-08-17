@@ -235,9 +235,9 @@ async function runScheduler() {
         server = createServer({ bot, scheduler, history, pollStore, config, notifier, startedAt });
         await new Promise((resolve, reject) => {
             server.once('error', reject);
-            server.listen(config.server.port, '0.0.0.0', resolve);
+            server.listen(config.server.port, config.server.host, resolve);
         });
-        console.log(`Web UI:  http://localhost:${config.server.port}`);
+        console.log(`Web UI:  http://${config.server.host}:${config.server.port}`);
         console.log(`Health:  http://localhost:${config.server.port}/health`);
         if (!config.adminToken) {
             console.warn('WARNING: ADMIN_TOKEN is not set - the UI and API are unauthenticated.');
