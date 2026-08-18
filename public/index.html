@@ -267,8 +267,26 @@ th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: v
 
     <!-- History ---------------------------------------------------------->
     <div class="card">
-      <h2>Send history</h2>
-      <div id="historyBox"><p class="muted">Loading…</p></div>
+      <div class="spread">
+        <h2 style="margin:0">Send history</h2>
+        <div class="row">
+          <label for="histLimit" style="margin:0;font-weight:400" class="hint">Rows</label>
+          <select id="histLimit" style="width:auto">
+            <option value="10" selected>10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+        </div>
+      </div>
+      <div id="historyBox" style="margin-top:12px"><p class="muted">Loading…</p></div>
+      <div class="spread" id="historyPager" style="margin-top:12px">
+        <span class="hint" id="histRange"></span>
+        <div class="row">
+          <button id="histPrev">← Newer</button>
+          <span class="hint" id="histPage"></span>
+          <button id="histNext">Older →</button>
+        </div>
+      </div>
     </div>
 
   </div>
@@ -828,9 +846,21 @@ async function savePoll() {
 }
 
 // -------------------------------------------------------------- history
+let historyPage = 1;
+let historyLimit = 10;
+
 async function loadHistory() {
   try {
-    const res = await api('/api/history?limit=40');
+    const res = await api('/api/history?limit=' + historyLimit + '&page=' + historyPage);
+
+    // A page can vanish under you: entries age out, or the page size grows.
+    if (res.page > res.pages) {
+      historyPage = res.pages;
+      return loadHistory();
+    }
+    historyPage = res.page;
+    renderPager(res);
+
     const box = $('historyBox');
     if (!res.entries.length) {
       box.innerHTML = '<p class="muted">Nothing sent yet.</p>';
@@ -848,6 +878,22 @@ async function loadHistory() {
           '<td class="muted">' + escapeHtml(e.error || e.lateBy || '') + '</td></tr>';
       }).join('') + '</tbody></table>';
   } catch (e) { /* handled by status poll */ }
+}
+
+function renderPager(res) {
+  const pager = $('historyPager');
+  if (!res.total) {
+    pager.classList.add('hidden');
+    return;
+  }
+  pager.classList.remove('hidden');
+
+  const first = res.offset + 1;
+  const last = Math.min(res.offset + res.limit, res.total);
+  $('histRange').textContent = 'Showing ' + first + '–' + last + ' of ' + res.total;
+  $('histPage').textContent = 'Page ' + res.page + ' of ' + res.pages;
+  $('histPrev').disabled = res.page <= 1;
+  $('histNext').disabled = res.page >= res.pages;
 }
 
 // --------------------------------------------------------------- wiring
@@ -895,6 +941,19 @@ $('newPollBtn').addEventListener('click', () => openEditor(null));
 $('cancelBtn').addEventListener('click', closeEditor);
 $('saveBtn').addEventListener('click', savePoll);
 $('addOptBtn').addEventListener('click', () => { $('optList').appendChild(optionRow('')); updateOptCount(); });
+$('histLimit').addEventListener('change', (e) => {
+  historyLimit = Number(e.target.value) || 10;
+  historyPage = 1;          // row 1 of the new page size, not a stale offset
+  loadHistory();
+});
+$('histPrev').addEventListener('click', () => {
+  if (historyPage > 1) { historyPage -= 1; loadHistory(); }
+});
+$('histNext').addEventListener('click', () => {
+  historyPage += 1;
+  loadHistory();
+});
+
 $('chatSearch').addEventListener('input', renderChatList);
 $('chatClear').addEventListener('click', () => { selectedChats = []; renderChatList(); });
 $('fSchedule').addEventListener('input', debounce(() => {

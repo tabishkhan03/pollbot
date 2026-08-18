@@ -253,6 +253,16 @@ async function runScheduler() {
         await bot.startOnce();
     } catch (err) {
         console.error('\nERROR: WhatsApp client failed to start:', err.message);
+
+        // A ProtocolError on a trivial evaluate means the renderer stopped
+        // answering, which on a small box is almost always memory pressure -
+        // usually orphaned Chromium trees from earlier failed attempts.
+        if (/ProtocolError|Runtime\.evaluate|protocolTimeout/i.test(err.message || '')) {
+            console.error('Chromium stopped responding to the devtools protocol.');
+            console.error('Check for leftover browsers:  pgrep -c chrome');
+            console.error('And free memory:              free -m');
+        }
+
         console.error('The web UI stays up - open it and use Reconnect.');
         return;
     }
