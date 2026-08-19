@@ -37,7 +37,7 @@ find "$APP_DIR/sessions" -maxdepth 1 \( -name 'wwebjs_temp_session*' -o -name '*
 
 hr "Versions"
 node -v
-/usr/bin/chromium --version 2>/dev/null || chromium --version 2>/dev/null || echo "chromium not at /usr/bin/chromium"
+/usr/bin/google-chrome --version 2>/dev/null || /usr/bin/chromium --version 2>/dev/null || echo "no browser at /usr/bin/google-chrome or /usr/bin/chromium"
 node -e "console.log('whatsapp-web.js', require('$APP_DIR/node_modules/whatsapp-web.js/package.json').version)" 2>/dev/null
 node -e "console.log('puppeteer-core ', require('$APP_DIR/node_modules/puppeteer-core/package.json').version)" 2>/dev/null
 echo "latest published whatsapp-web.js: $(npm view whatsapp-web.js version 2>/dev/null || echo '?')"

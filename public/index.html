@@ -849,26 +849,35 @@ async function savePoll() {
 let historyPage = 1;
 let historyLimit = 10;
 
+let historyLoading = false;
+
 async function loadHistory() {
+  if (historyLoading) return;
+  historyLoading = true;
+  setHistoryControlsDisabled(true);
+
+  const box = $('historyBox');
   try {
     const res = await api('/api/history?limit=' + historyLimit + '&page=' + historyPage);
+    const p = res.pagination;
 
-    // A page can vanish under you: entries age out, or the page size grows.
-    if (res.page > res.pages) {
-      historyPage = res.pages;
+    // A page can vanish under you: records age out via retention, or the page
+    // size grows. Clamp and refetch rather than showing an empty table.
+    if (p.page > p.totalPages) {
+      historyPage = p.totalPages;
+      historyLoading = false;
       return loadHistory();
     }
-    historyPage = res.page;
-    renderPager(res);
+    historyPage = p.page;
+    renderPager(p);
 
-    const box = $('historyBox');
-    if (!res.entries.length) {
+    if (!res.items.length) {
       box.innerHTML = '<p class="muted">Nothing sent yet.</p>';
       return;
     }
     box.innerHTML = '<table><thead><tr><th>Poll</th><th>Status</th><th>Chat</th>' +
       '<th>Scheduled for</th><th>Recorded</th><th>Detail</th></tr></thead><tbody>' +
-      res.entries.map((e) => {
+      res.items.map((e) => {
         const colour = e.status === 'sent' ? 'ok' : (e.status === 'missed' ? 'warn' : 'err');
         return '<tr><td class="mono">' + escapeHtml(e.pollId) + '</td>' +
           '<td><span class="pill"><span class="dot ' + colour + '"></span>' + escapeHtml(e.status) + '</span></td>' +
@@ -877,23 +886,37 @@ async function loadHistory() {
           '<td>' + fmt(e.sentAt) + '</td>' +
           '<td class="muted">' + escapeHtml(e.error || e.lateBy || '') + '</td></tr>';
       }).join('') + '</tbody></table>';
-  } catch (e) { /* handled by status poll */ }
+  } catch (e) {
+    if (e.message !== 'Unauthorized') {
+      box.innerHTML = '<p class="err-box">Could not load history: ' + escapeHtml(e.message) + '</p>';
+    }
+  } finally {
+    historyLoading = false;
+    setHistoryControlsDisabled(false);
+  }
 }
 
-function renderPager(res) {
+function setHistoryControlsDisabled(busy) {
+  $('histLimit').disabled = busy;
+  // While loading, both arrows are dead; renderPager restores the correct
+  // enabled/disabled state for the page we actually landed on.
+  if (busy) { $('histPrev').disabled = true; $('histNext').disabled = true; }
+}
+
+function renderPager(p) {
   const pager = $('historyPager');
-  if (!res.total) {
+  if (!p.total) {
     pager.classList.add('hidden');
     return;
   }
   pager.classList.remove('hidden');
 
-  const first = res.offset + 1;
-  const last = Math.min(res.offset + res.limit, res.total);
-  $('histRange').textContent = 'Showing ' + first + '–' + last + ' of ' + res.total;
-  $('histPage').textContent = 'Page ' + res.page + ' of ' + res.pages;
-  $('histPrev').disabled = res.page <= 1;
-  $('histNext').disabled = res.page >= res.pages;
+  const first = (p.page - 1) * p.limit + 1;
+  const last = Math.min(p.page * p.limit, p.total);
+  $('histRange').textContent = 'Showing ' + first + '–' + last + ' of ' + p.total;
+  $('histPage').textContent = 'Page ' + p.page + ' of ' + p.totalPages;
+  $('histPrev').disabled = !p.hasPreviousPage;
+  $('histNext').disabled = !p.hasNextPage;
 }
 
 // --------------------------------------------------------------- wiring

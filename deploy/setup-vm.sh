@@ -47,12 +47,20 @@ else
     log "Node $(node -v) already installed, skipping."
 fi
 
-# The distro Chromium is smaller than Puppeteer's download and its shared
-# libraries are already resolved. Emoji fonts matter: WhatsApp chat names
-# routinely contain them, and without the font they render as boxes.
-log "Installing Chromium and fonts"
+# Google Chrome Stable rather than Puppeteer's bundled download: it is the
+# build whatsapp-web.js is exercised against, and apt keeps it patched. Emoji
+# fonts matter too - WhatsApp chat names routinely contain them, and without
+# the font they render as boxes.
+log "Installing Google Chrome and fonts"
+if ! command -v google-chrome >/dev/null; then
+    curl -fsSL https://dl.google.com/linux/linux_signing_key.pub \
+        | sudo gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg
+    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] https://dl.google.com/linux/chrome/deb/ stable main" \
+        | sudo tee /etc/apt/sources.list.d/google-chrome.list >/dev/null
+    sudo apt-get update -qq
+fi
 sudo apt-get install -y -qq \
-    chromium \
+    google-chrome-stable \
     fonts-liberation \
     fonts-noto \
     fonts-noto-color-emoji
@@ -60,7 +68,7 @@ sudo apt-get install -y -qq \
 # -------------------------------------------------------------- application
 log "Installing npm dependencies in ${APP_DIR}"
 cd "$APP_DIR"
-# Skip Puppeteer's Chromium download - we installed the distro build above.
+# Skip Puppeteer's Chromium download - we installed Google Chrome above.
 PUPPETEER_SKIP_DOWNLOAD=true npm ci --omit=dev
 
 # ------------------------------------------------------------------ systemd
